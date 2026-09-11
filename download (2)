@@ -1,0 +1,41 @@
+# Mostafa Firewall — .gitignore
+
+# === Runtime Data (لا تتضمن في Git أو ZIP) ===
+firewall.db
+firewall.db-shm
+firewall.db-wal
+firewall_report.csv
+firewall_logs.txt
+email_config.json
+
+# === Environment Variables ===
+.env
+.env.local
+
+# === مفاتيح محلية بتتولد تلقائيًا - خاصة بكل جهاز، متترفعش على Git ===
+.flask_secret_key
+.email_key
+
+# === Python Cache ===
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# === Virtual Environment ===
+venv/
+env/
+.venv/
+ENV/
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# === OS ===
+.DS_Store
+Thumbs.db
+desktop.ini

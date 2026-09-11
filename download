@@ -1,0 +1,35 @@
+# Runtime Data — لا تتنسخ جوه الـ Docker image
+firewall.db
+firewall.db-shm
+firewall.db-wal
+firewall_report.csv
+firewall_logs.txt
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment Files (الـ secrets مش تتنسخ جوه الـ image)
+.env
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Tests (مش محتاجينها في الـ production image)
+tests/

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mostafa Firewall - Secure Login</title>
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.7.0/vanilla-tilt.min.js"></script>
+    <style>
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh; display: flex;
+            justify-content: center; align-items: center;
+            background-color: #05080a;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 31, 63, 0.5) 0%, transparent 80%),
+                linear-gradient(rgba(13, 17, 23, 0.9) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(13, 17, 23, 0.9) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            animation: backgroundMove 20s linear infinite;
+            overflow: hidden; position: relative; perspective: 1000px;
+        }
+
+        @keyframes backgroundMove {
+            0% { background-position: 0% 0%, 0px 0px, 0px 0px; }
+            100% { background-position: 0% 0%, 40px 40px, 40px 40px; }
+        }
+
+        #particles-js { position: absolute; width: 100%; height: 100%; top: 0; left: 0; z-index: 1; }
+
+        .login-card {
+            background: rgba(13, 17, 23, 0.7);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            padding: 50px 40px; border-radius: 24px;
+            border: 1px solid rgba(88, 166, 255, 0.2);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(88, 166, 255, 0.05);
+            width: 380px; text-align: center; position: relative; z-index: 2; transform-style: preserve-3d;
+        }
+
+        h2 { 
+            color: #58a6ff; margin-bottom: 35px; font-size: 26px;
+            text-transform: uppercase; letter-spacing: 3px;
+            display: flex; align-items: center; justify-content: center; gap: 12px;
+            transform: translateZ(60px); text-shadow: 0 0 15px rgba(88, 166, 255, 0.5);
+        }
+
+        .input-group { margin-bottom: 25px; text-align: left; transform: translateZ(40px); }
+
+        input {
+            width: 100%; padding: 15px; background: rgba(5, 8, 10, 0.8);
+            border: 1px solid #30363d; border-radius: 12px; color: #ffffff;
+            font-size: 16px; box-sizing: border-box; transition: all 0.3s ease; outline: none;
+        }
+
+        input:focus { border-color: #58a6ff; box-shadow: 0 0 20px rgba(88, 166, 255, 0.2); }
+
+        .scanner-box {
+            height: 20px; margin-top: 10px; font-size: 10px; color: #3fb950;
+            display: none; align-items: center; justify-content: center; gap: 8px; transform: translateZ(30px);
+        }
+
+        .scanner-bar { width: 100px; height: 4px; background: #30363d; border-radius: 2px; overflow: hidden; position: relative; }
+        .scanner-progress { width: 0%; height: 100%; background: #3fb950; box-shadow: 0 0 10px #3fb950; animation: scan 2s infinite ease-in-out; }
+
+        @keyframes scan {
+            0% { width: 0%; left: 0; }
+            50% { width: 100%; left: 0; }
+            100% { width: 0%; left: 100%; }
+        }
+
+        .error-msg { color: #f85149; font-size: 13px; margin-bottom: 15px; transform: translateZ(30px); }
+
+        button {
+            width: 100%; padding: 16px; background: linear-gradient(45deg, #238636, #2ea043);
+            color: white; border: none; border-radius: 12px; cursor: pointer;
+            font-size: 16px; font-weight: 800; margin-top: 15px; text-transform: uppercase;
+            transition: 0.4s; box-shadow: 0 10px 20px rgba(35, 134, 54, 0.2); transform: translateZ(50px);
+        }
+
+        .footer-text { margin-top: 30px; font-size: 12px; color: #8b949e; transform: translateZ(20px); opacity: 0.7; }
+        
+        /* إضافة بسيطة لخدمة المشهد عند تسجيل الدخول */
+        .loading-state { pointer-events: none; opacity: 0.6; filter: grayscale(1); transition: 0.5s; }
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+    
+    <div class="login-card" data-tilt data-tilt-max="10" data-tilt-speed="1000" data-tilt-glare data-tilt-max-glare="0.4">
+        <h2>🛡️ SYSTEM ACCESS</h2>
+        
+        <form action="/login" method="POST" id="loginForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if error %}
+                <div class="error-msg">{{ error }}</div>
+            {% endif %}
+
+            <div class="input-group">
+                <input type="text" name="username" id="username" placeholder="Admin Identity" required oninput="showScanner()">
+            </div>
+            <div class="input-group">
+                <input type="password" name="password" id="password" placeholder="Security Token" required oninput="showScanner()">
+            </div>
+            
+            <div class="scanner-box" id="scanner">
+                <div class="scanner-bar"><div class="scanner-progress"></div></div>
+                <span>SCANNING CREDENTIALS...</span>
+            </div>
+
+            <button type="submit" id="submitBtn">Unlock Firewall</button>
+        </form>
+
+        <div class="footer-text">
+            &copy; 2026 Mostafa Firewall | Quantum Encrypted
+        </div>
+    </div>
+
+    <script>
+        particlesJS("particles-js", {
+            "particles": {
+                "number": { "value": 150, "density": { "enable": true, "value_area": 800 } },
+                "color": { "value": "#58a6ff" },
+                "shape": { "type": "circle" },
+                "opacity": { "value": 0.5, "random": true },
+                "size": { "value": 3, "random": true },
+                "line_linked": { "enable": true, "distance": 150, "color": "#58a6ff", "opacity": 0.2, "width": 1 },
+                "move": { "enable": true, "speed": 2 }
+            },
+            "interactivity": {
+                "events": { "onhover": { "enable": true, "mode": "repulse" } },
+                "modes": { "repulse": { "distance": 120 } }
+            }
+        });
+
+        VanillaTilt.init(document.querySelector(".login-card"), { max: 10, speed: 1000, glare: true, "max-glare": 0.4 });
+
+        const userInput = document.getElementById('username');
+        const passInput = document.getElementById('password');
+        const scanner = document.getElementById('scanner');
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function showScanner() {
+            scanner.style.display = (userInput.value || passInput.value) ? 'flex' : 'none';
+        }
+
+        // الجزء المضاف لخدمة تجربة المستخدم عند الضغط
+        loginForm.onsubmit = function() {
+            submitBtn.innerHTML = "INITIALIZING BOOT SEQUENCE...";
+            document.querySelector(".login-card").classList.add("loading-state");
+            updateParticles("#3fb950", 1, false);
+        };
+
+        function updateParticles(color, opacity, hoverEnable) {
+            const pJS = window.pJSDom[0].pJS;
+            pJS.particles.color.value = color; 
+            pJS.particles.line_linked.color = color;
+            pJS.particles.opacity.value = opacity;
+            pJS.interactivity.events.onhover.mode = hoverEnable ? "repulse" : "bubble";
+            pJS.fn.particlesRefresh();
+        }
+
+        userInput.addEventListener('mouseenter', () => updateParticles("#3fb950", 0.8, false));
+        userInput.addEventListener('mouseleave', () => updateParticles("#58a6ff", 0.5, true));
+        passInput.addEventListener('mouseenter', () => updateParticles("#3fb950", 0.8, false));
+        passInput.addEventListener('mouseleave', () => updateParticles("#58a6ff", 0.5, true));
+    </script>
+</body>
+</html>

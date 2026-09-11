@@ -1,0 +1,56 @@
+# ============================================================
+# Mostafa Firewall — Docker Compose
+# ============================================================
+# التشغيل: docker-compose up -d
+# الإيقاف: docker-compose down
+# اللوج:   docker-compose logs -f
+# ============================================================
+
+version: "3.9"
+
+services:
+  firewall:
+    # بناء من الـ Dockerfile في نفس المجلد
+    build: .
+    container_name: mostafa-firewall
+    restart: unless-stopped
+
+    # تحويل port 5000 في الـ container لـ 5000 على الجهاز
+    ports:
+      - "5000:5000"
+
+    # متغيرات البيئة — غيّرها أو استخدم .env file
+    environment:
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-mostafa_firewall_2026}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-mostafa}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY:-}
+
+    # حفظ الـ data خارج الـ container عشان متضيعش عند restart
+    volumes:
+      - firewall_data:/app/firewall.db
+      - firewall_logs:/app/firewall_logs.txt
+      - firewall_csv:/app/firewall_report.csv
+
+    # Network إضافية عشان Scapy يقدر يشوف الـ traffic
+    network_mode: host
+
+    # صلاحيات إضافية لـ Scapy (محتاج NET_ADMIN عشان يعمل packet capture)
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+    # Healthcheck
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:5000/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+# Volumes منفصلة للـ data عشان تفضل بعد restart
+volumes:
+  firewall_data:
+  firewall_logs:
+  firewall_csv:

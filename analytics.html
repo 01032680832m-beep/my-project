@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>Mostafa Firewall - Advanced Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+    <script src="https://unpkg.com/lenis@1.0.45/dist/lenis.min.js"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    
+    <style>
+        body {
+            background-color: #05080a;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 20px 40px;
+            overflow-x: hidden;
+        }
+
+        /* حاوية Three.js للخلفية */
+        #bg-canvas {
+            position: fixed; top: 0; left: 0; z-index: -1;
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #30363d; padding-bottom: 20px; margin-bottom: 30px;
+            background: rgba(13, 17, 23, 0.7); backdrop-filter: blur(10px); padding: 20px; border-radius: 15px;
+        }
+
+        h1 { color: #58a6ff; margin: 0; text-transform: uppercase; letter-spacing: 2px; }
+        .nav-btn {
+            background: #21262d; color: #c9d1d9; border: 1px solid #30363d;
+            padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;
+            transition: 0.3s;
+        }
+        .nav-btn:hover { background: #30363d; color: #58a6ff; }
+
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: rgba(22, 27, 34, 0.8);
+            border: 1px solid #30363d; border-radius: 12px; padding: 20px;
+            display: flex; align-items: center; gap: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+            position: relative; overflow: hidden;
+        }
+        .kpi-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            background: #58a6ff;
+        }
+        .kpi-card.danger::before { background: #f85149; }
+        .kpi-card.success::before { background: #3fb950; }
+        .kpi-card.warning::before { background: #d29922; }
+
+        .kpi-icon { font-size: 2.5rem; color: #8b949e; }
+        .danger .kpi-icon { color: #f85149; }
+        .success .kpi-icon { color: #3fb950; }
+        .warning .kpi-icon { color: #d29922; }
+
+        .kpi-info h3 { margin: 0; font-size: 0.9rem; color: #8b949e; text-transform: uppercase; }
+        .kpi-info .value { margin: 5px 0 0 0; font-size: 1.8rem; font-weight: bold; font-family: 'Consolas', monospace; color: #fff;}
+        .kpi-info .sub-text { font-size: 0.8rem; color: #8b949e; margin-top: 5px; }
+
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        .chart-container {
+            background: rgba(22, 27, 34, 0.8); border: 1px solid #30363d; border-radius: 12px;
+            padding: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+        .chart-header {
+            margin-bottom: 20px; font-weight: bold; color: #58a6ff;
+            display: flex; align-items: center; gap: 10px;
+        }
+        canvas { width: 100% !important; height: 300px !important; }
+    </style>
+</head>
+<body data-aos-easing="ease" data-aos-duration="1000">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="header">
+        <h1 id="typed-header"><i class="fa-solid fa-chart-line"></i> Advanced Analytics Center</h1>
+        <div>
+            <a href="/dashboard" class="nav-btn"><i class="fa-solid fa-house"></i> Main Dashboard</a>
+            <a href="/logout" class="nav-btn" style="border-color: #f85149; color: #f85149;"><i class="fa-solid fa-power-off"></i> Logout</a>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card" data-aos="fade-up">
+            <div class="kpi-icon"><i class="fa-solid fa-network-wired"></i></div>
+            <div class="kpi-info"><h3>Total Traffic</h3><p class="value" id="val-total">0</p></div>
+        </div>
+        <div class="kpi-card danger" data-aos="fade-up" data-aos-delay="100">
+            <div class="kpi-icon"><i class="fa-solid fa-shield-virus"></i></div>
+            <div class="kpi-info"><h3>Blocked Threats</h3><p class="value" id="val-blocked">0</p></div>
+        </div>
+        <div class="kpi-card warning" data-aos="fade-up" data-aos-delay="200">
+            <div class="kpi-icon"><i class="fa-solid fa-door-closed"></i></div>
+            <div class="kpi-info"><h3>Most Targeted Port</h3><p class="value" id="val-top-port">N/A</p><p class="sub-text" id="val-top-port-count">0 Attack Attempts</p></div>
+        </div>
+        <div class="kpi-card danger" data-aos="fade-up" data-aos-delay="300">
+            <div class="kpi-icon"><i class="fa-solid fa-skull-crossbones"></i></div>
+            <div class="kpi-info"><h3>Top Attacker IP</h3><p class="value" id="val-top-ip" style="font-size: 1.2rem; margin-top:10px;">N/A</p></div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <div class="chart-container" data-aos="zoom-in"><div class="chart-header"><i class="fa-solid fa-bullseye"></i> Most Targeted Ports</div><canvas id="portsChart"></canvas></div>
+        <div class="chart-container" data-aos="zoom-in" data-aos-delay="200"><div class="chart-header"><i class="fa-solid fa-map-location-dot"></i> Top 5 Attacker IPs</div><canvas id="ipsChart"></canvas></div>
+    </div>
+
+    <script>
+        AOS.init();
+        const lenis = new Lenis();
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        new Typed('#typed-header', { strings: ['Advanced Analytics Center', 'Mostafa Security Monitor'], typeSpeed: 50, loop: true });
+
+        // Three.js Background
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        const geometry = new THREE.PlaneGeometry(20, 20, 20, 20);
+        const material = new THREE.MeshBasicMaterial({ color: 0x58a6ff, wireframe: true, transparent: true, opacity: 0.2 });
+        const plane = new THREE.Mesh(geometry, material);
+        plane.rotation.x = -Math.PI / 3;
+        scene.add(plane);
+        camera.position.z = 5;
+        function animate() { requestAnimationFrame(animate); plane.rotation.z += 0.002; renderer.render(scene, camera); }
+        animate();
+
+        // Original Charts
+        const portsChart = new Chart(document.getElementById('portsChart').getContext('2d'), { type: 'doughnut', data: { labels: [], datasets: [{ data: [], backgroundColor: ['#f85149', '#d29922', '#58a6ff', '#8b949e', '#3fb950'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+        const ipsChart = new Chart(document.getElementById('ipsChart').getContext('2d'), { type: 'bar', data: { labels: [], datasets: [{ label: 'Blocked Packets', data: [], backgroundColor: 'rgba(248, 81, 73, 0.5)' }] }, options: { responsive: true, maintainAspectRatio: false } });
+
+        async function fetchAnalytics() {
+            try {
+                const res = await fetch('/api/analytics_data');
+                const data = await res.json();
+                document.getElementById('val-total').innerText = data.total;
+                document.getElementById('val-blocked').innerText = data.blocked;
+                document.getElementById('val-top-port').innerText = data.most_blocked_port;
+                document.getElementById('val-top-port-count').innerText = data.most_blocked_port_count + " Attacks";
+                document.getElementById('val-top-ip').innerText = data.top_attacker_ip;
+                portsChart.data.labels = data.top_ports_labels;
+                portsChart.data.datasets[0].data = data.top_ports_data;
+                portsChart.update();
+                ipsChart.data.labels = data.top_ips_labels;
+                ipsChart.data.datasets[0].data = data.top_ips_data;
+                ipsChart.update();
+            } catch (e) { console.error(e); }
+        }
+        setInterval(fetchAnalytics, 3000);
+        fetchAnalytics();
+    </script>
+
+    <script>
+    /* === إضافة: fade in/out للتنقل السلس === */
+    function goToPage(url) {
+        document.body.style.transition = 'opacity 0.35s ease';
+        document.body.style.opacity = '0';
+        setTimeout(function() { window.location.href = url; }, 350);
+    }
+    document.body.style.opacity = '0';
+    window.addEventListener('load', function() {
+        document.body.style.transition = 'opacity 0.4s ease';
+        document.body.style.opacity = '1';
+    });
+    </script>
+
+    <script>
+    /* === إضافة: GeoIP حقيقي على الخريطة === */
+    function loadGeoIPData() {
+        if(typeof myGlobe === 'undefined') return;
+        fetch('/api/geoip_data').then(r=>r.json()).then(data=>{
+            if(!data.locations || data.locations.length === 0) return;
+            var arcs = [];
+            var points = [];
+            data.locations.forEach(function(loc) {
+                if(loc.lat === 0 && loc.lon === 0) return;
+                arcs.push({
+                    startLat: loc.lat, startLng: loc.lon,
+                    endLat: 30.0, endLng: 31.2,
+                    color: '#ff7b72',
+                    label: loc.ip + ' (' + loc.country + ') — ' + loc.count + ' attacks'
+                });
+                points.push({ lat: loc.lat, lng: loc.lon, size: Math.min(loc.count/10 + 0.3, 1.5), color: 'red' });
+            });
+            myGlobe.arcsData(arcs).arcColor('color')
+                   .arcDashLength(0.4).arcDashGap(4).arcDashAnimateTime(1000)
+                   .arcLabel('label');
+            myGlobe.pointsData(points).pointColor('color').pointRadius('size');
+        }).catch(function(){});
+    }
+    // بعد ما الـ globe يتحمل كامل
+    setTimeout(loadGeoIPData, 2000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Blacklist Management — Mostafa Firewall</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', sans-serif;
+            padding: 40px;
+            margin: 0;
+        }
+        .wrap { max-width: 1000px; margin: 0 auto; }
+        h1 {
+            color: #58a6ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .subtitle {
+            color: #8b949e; margin-bottom: 25px; font-size: 0.9rem;
+        }
+        .nav-link {
+            color: #58a6ff; text-decoration: none; font-size: 0.9rem;
+            display: inline-flex; align-items: center; gap: 6px; margin-bottom: 20px;
+        }
+        .nav-link:hover { color: #79c0ff; }
+
+        .card {
+            background-color: rgba(22, 27, 34, 0.85);
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .card h3 { margin-top: 0; color: #c9d1d9; font-size: 1rem; }
+
+        form.inline-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        input[type=text] {
+            background: #0d1117; border: 1px solid #30363d; color: #c9d1d9;
+            padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; flex: 1; min-width: 180px;
+        }
+        button, .btn {
+            background: #238636; color: white; border: none; padding: 8px 16px;
+            border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+        }
+        button:hover { background: #2ea043; }
+        button.unblock { background: #da3633; }
+        button.unblock:hover { background: #f85149; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td {
+            text-align: right; padding: 10px 12px; border-bottom: 1px solid #21262d;
+            font-size: 0.9rem;
+        }
+        th { color: #8b949e; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; }
+        tr:hover { background: rgba(88,166,255,0.05); }
+        .ip-cell { font-family: 'Consolas', monospace; color: #ff7b72; }
+        .empty-state { color: #8b949e; text-align: center; padding: 30px; }
+        .note {
+            font-size: 0.8rem; color: #8b949e; margin-top: 15px;
+            border-top: 1px solid #21262d; padding-top: 12px;
+        }
+        .readonly-badge {
+            background: rgba(139,148,158,0.15); color: #8b949e;
+            padding: 3px 10px; border-radius: 12px; font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <a href="{{ url_for('index') }}" class="nav-link">
+            <i class="fa-solid fa-arrow-right"></i> رجوع للداشبورد
+        </a>
+        <h1><i class="fa-solid fa-ban"></i> Blacklist Management</h1>
+        <div class="subtitle">إدارة كل الـ IPs المحظورة في مكان واحد — حظر يدوي أو فك حظر</div>
+
+        {% if not can_manage %}
+        <div class="card">
+            <span class="readonly-badge"><i class="fa-solid fa-eye"></i> Read-only — role بتاعك مش عنده صلاحية الحظر/فك الحظر</span>
+        </div>
+        {% endif %}
+
+        {% if can_manage %}
+        <div class="card">
+            <h3>حظر IP جديد يدويًا</h3>
+            <form class="inline-form" action="{{ url_for('add_ip') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="ip_address" placeholder="192.168.1.100" required>
+                <input type="text" name="reason" placeholder="السبب (اختياري)" style="flex:2;">
+                <button type="submit"><i class="fa-solid fa-ban"></i> BLOCK</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h3>القائمة الحالية ({{ entries|length }} IP)</h3>
+            {% if entries %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>IP Address</th>
+                        <th>السبب</th>
+                        <th>تاريخ الإضافة</th>
+                        {% if can_manage %}<th>إجراء</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in entries %}
+                    <tr>
+                        <td class="ip-cell">{{ e.ip_address }}</td>
+                        <td>{{ e.reason or '—' }}</td>
+                        <td>{{ e.added_at or '—' }}</td>
+                        {% if can_manage %}
+                        <td>
+                            <form action="{{ url_for('unblock_ip_route') }}" method="POST" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="entry_id" value="{{ e.id }}">
+                                <input type="hidden" name="ip_address" value="{{ e.ip_address }}">
+                                <button type="submit" class="unblock"
+                                        onclick="return confirm('متأكد إنك عايز تفك حظر {{ e.ip_address }}؟')">
+                                    <i class="fa-solid fa-unlock"></i> Unblock
+                                </button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">مفيش IPs محظورة يدويًا/تلقائيًا دلوقتي في قاعدة البيانات</div>
+            {% endif %}
+
+            <div class="note">
+                <i class="fa-solid fa-circle-info"></i>
+                فيه كمان قائمة صغيرة ثابتة من IPs محظورة دايمًا في كود المشروع نفسه
+                (rules.py) — دي مش بتظهر هنا لأنها مش مفروض تتفك من الداشبورد،
+                ومحمية من أي unblock بالغلط.
+            </div>
+        </div>
+    </div>
+</body>
+</html>
